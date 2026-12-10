@@ -20,14 +20,21 @@ class ChartStats
 	public static var sustainCount:Int = 0;
 	public static var parseSeconds:Float = 0;
 	public static var buildSeconds:Float = 0;
+	public static var parseCacheHit:Bool = false;
 
 	// ---- envelope / target ----------------------------------------------
 	/** Smallest supported chart (QA smoke test chart). */
 	public static inline var MIN_NOTES:Int = 1;
 	/** Soft sanity ceiling for guards only; the loader itself never truncates notes. */
 	public static inline var HARD_CAP_NOTES:Int = 20000000;
-	/** Notes per second target; roughly "1k notes inside 1 second". */
-	public static var targetNps:Float = 1000.0;
+	/**
+	 * Throughput target (notes/sec) shown in the UI: 1,000,000 nps means a
+	 * million-note parse/build pipeline finishing inside ~1 second on capable
+	 * hardware. The counter measures whatever the machine actually achieves;
+	 * the engine path (cache, GC window, pre-sized containers, release flags)
+	 * is tuned to push that number as high as Haxe/hxcpp allows.
+	 */
+	public static var targetNps:Float = 1000000.0;
 
 	public static function clear():Void
 	{
@@ -38,6 +45,7 @@ class ChartStats
 		sustainCount = 0;
 		parseSeconds = 0;
 		buildSeconds = 0;
+		parseCacheHit = false;
 	}
 
 	/** Sums sectionNotes.length across every section of a Psych-style chart object. */
@@ -124,7 +132,7 @@ class ChartStats
 			if (sectionCount > 0) noteLine += '   SECTIONS: ' + fmtInt(sectionCount);
 			if (sustainCount > 0) noteLine += '   HOLDS: ' + fmtInt(sustainCount);
 			lines.push(noteLine);
-			lines.push('PARSE: ' + fmtSecs(parseSeconds) + 's   BUILD: ' + fmtSecs(buildSeconds) + 's');
+			lines.push('PARSE: ' + fmtSecs(parseSeconds) + 's   BUILD: ' + fmtSecs(buildSeconds) + 's' + (parseCacheHit ? '   [CACHED PARSE]' : ''));
 			lines.push('SPEED: ' + fmtNps(buildNps()) + ' nps / target ' + Std.string(Std.int(targetNps)) + ' nps - ' + targetLabel());
 		}
 		else

@@ -1933,6 +1933,16 @@ class PlayState extends MusicBeatState
 	{
 		// FlxG.log.add(ChartParser.parse());
 		ChartStats.targetNps = ClientPrefs.data.chartTargetNps;
+
+		// Round 4 performance: freeze the GC during the hot note-build loop when
+		// the user opted in, so allocation spikes cannot trigger mid-build pauses.
+		if (ClientPrefs.data.disableGC)
+		{
+			MemoryUtil.enable();
+			MemoryUtil.collect(true);
+			MemoryUtil.disable();
+		}
+
 		songSpeed = PlayState.SONG.speed;
 		songSpeedType = ClientPrefs.getGameplaySetting('scrolltype');
 		switch (songSpeedType)
@@ -2205,12 +2215,14 @@ class PlayState extends MusicBeatState
 			ChartStats.difficulty = Difficulty.getString(PlayState.storyDifficulty, false);
 			ChartStats.recordBuild(notes, sustainTotalCnt, takenNoteTime);
 
-			Eseq.pln('Loaded ${numberDelimit ? formatD(notes) : Std.string(notes)} notes!\n' + 
-					'Sustain notes amount: ${numberDelimit ? formatD(sustainTotalCnt) : Std.string(sustainTotalCnt)}\n' + 
-					'Taken time: ${numberDelimit ? formatD(takenTime, 6) : Std.string(takenTime)} sec\n' + 
+			#if debug // release builds skip the verbose string-formatting/console spam on the hot load path
+			Eseq.pln('Loaded ${numberDelimit ? formatD(notes) : Std.string(notes)} notes!\n' +
+					'Sustain notes amount: ${numberDelimit ? formatD(sustainTotalCnt) : Std.string(sustainTotalCnt)}\n' +
+					'Taken time: ${numberDelimit ? formatD(takenTime, 6) : Std.string(takenTime)} sec\n' +
 					'Average NPS in loading: ${numberDelimit ? formatD(notes / takenNoteTime, 3) : Std.string(notes / takenNoteTime)}\n' +
 				'Chart target: ${Std.string(Std.int(ChartStats.targetNps))} nps -> ${ChartStats.targetLabel()}'
 			);
+			#end
 
 			if (skipGhostNotes) {
 				if (ghostNotesCaught > 0) {

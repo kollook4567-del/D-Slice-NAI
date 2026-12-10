@@ -210,7 +210,7 @@ import states.InitState;
 	// Round 3: crazy chart loader + telemetry
 	public var crazyLoading:Bool = true;
 	public var showChartStats:Bool = true;
-	public var chartTargetNps:Float = 1000.0;
+	public var chartTargetNps:Float = 1000000.0;
 	public var language:String = 'en-US';
 	public var neverShowUpdate:Bool = false;
 

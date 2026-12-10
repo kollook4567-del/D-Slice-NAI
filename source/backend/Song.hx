@@ -144,11 +144,41 @@ class Song
 	}
 
 	static var _lastPath:String;
+
+	// Round 4: bounded parse cache so repeated loads (previews after the first
+	// full parse, replays, freeplay navigation) skip JSON parsing entirely.
+	public static var chartCache:Map<String, SwagSong> = new Map();
+	public static var cacheKeys:Array<String> = [];
+	public static var CACHE_SIZE:Int = #if mobile 4 #else 16 #end;
+
+	public static function clearChartCache():Void
+	{
+		chartCache.clear();
+		cacheKeys = [];
+	}
+
+	static function storeChart(key:String, song:SwagSong):Void
+	{
+		if (song == null || key == null) return;
+		if (chartCache.exists(key))
+		{
+			chartCache.set(key, song);
+			return;
+		}
+		chartCache.set(key, song);
+		cacheKeys.push(key);
+		while (cacheKeys.length > CACHE_SIZE)
+		{
+			var oldKey:String = cacheKeys.shift();
+			chartCache.remove(oldKey);
+		}
+	}
+
 	public static function getChart(jsonInput:String, ?folder:String):SwagSong
 	{
 		if(folder == null) folder = jsonInput;
 		var rawData:String = null;
-		
+
 		var formattedFolder:String = Paths.formatToSongPath(folder);
 		var formattedSong:String = Paths.formatToSongPath(jsonInput);
 		_lastPath = Paths.json('$formattedFolder/$formattedSong');
@@ -156,7 +186,26 @@ class Song
 		if(NativeFileSystem.exists(_lastPath))
 			rawData = NativeFileSystem.getContent(_lastPath);
 
-		return rawData != null ? parseJSON(rawData, jsonInput) : null;
+		if (rawData == null) return null;
+
+		// Preview / editor loads skip the chart body and are never cached.
+		if (SongJson.skipChart)
+		{
+			ChartStats.parseCacheHit = false;
+			return parseJSON(rawData, jsonInput);
+		}
+
+		var cached:Null<SwagSong> = chartCache.get(_lastPath);
+		if (cached != null)
+		{
+			ChartStats.parseCacheHit = true;
+			return cached;
+		}
+
+		ChartStats.parseCacheHit = false;
+		var parsed:SwagSong = parseJSON(rawData, jsonInput);
+		storeChart(_lastPath, parsed);
+		return parsed;
 	}
 
 	public static function parseJSON(rawData:String, ?nameForError:String = null, ?convertTo:String = 'psych_v1'):SwagSong
