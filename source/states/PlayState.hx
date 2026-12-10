@@ -2032,7 +2032,7 @@ class PlayState extends MusicBeatState
 
 			var chartNoteData:Int = 0;
 			// sized for every lane (player + opponent) so dense / multi-lane charts never drop into a fixed-cap array
-			var strumTimeVector:Vector<Float> = new Vector(Math.max(8, totalColumns * 2), 0.0);
+			var strumTimeVector:Vector<Float> = new Vector(Std.int(Math.max(8, totalColumns * 2)), 0.0);
 
 			var updateElapse:Float = 0.01;
 			var syncTime:Float = Timer.stamp();

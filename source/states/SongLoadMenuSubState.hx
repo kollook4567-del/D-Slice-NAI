@@ -67,8 +67,8 @@ class SongLoadMenuSubState extends MusicBeatSubstate
 		{
 			var ar:FlxSprite = new FlxSprite();
 			ar.makeGraphic(18, 18, colors[i % 4]);
-			ar.x = FlxG.random.getFloat(60, FlxG.width - 60);
-			ar.y = FlxG.random.getFloat(300, FlxG.height - 230);
+			ar.x = FlxG.random.float(60, FlxG.width - 60);
+			ar.y = FlxG.random.float(300, FlxG.height - 230);
 			ar.alpha = 0.6;
 			add(ar);
 			arrows.push(ar);

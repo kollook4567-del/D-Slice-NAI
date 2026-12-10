@@ -232,10 +232,10 @@ class LoadingState extends MusicBeatState
 			{
 				var ar:FlxSprite = new FlxSprite();
 				ar.makeGraphic(22, 22, arrowColors[i % 4]);
-				ar.x = 40 + FlxG.random.get() * (FlxG.width - 80);
-				ar.y = 90 + FlxG.random.get() * (FlxG.height - 320);
+				ar.x = FlxG.random.float(40, FlxG.width - 40);
+				ar.y = FlxG.random.float(90, FlxG.height - 230);
 				ar.alpha = 0.5;
-				ar.angle = FlxG.random.getFloat(-180, 180);
+				ar.angle = FlxG.random.int(-180, 180);
 				addBehindBar(ar);
 				crazyArrows.push(ar);
 			}
@@ -373,7 +373,7 @@ class LoadingState extends MusicBeatState
 				stats += lines[i];
 			}
 			statsText.text = stats;
-			statusText.x = ClientPrefs.data.crazyLoading ? FlxG.random.getFloat(-3, 3) : 0;
+			statusText.x = ClientPrefs.data.crazyLoading ? FlxG.random.float(-3, 3) : 0;
 		}
 
 		if (controls.BACK) {
