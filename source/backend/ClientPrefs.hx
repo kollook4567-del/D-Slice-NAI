@@ -207,6 +207,10 @@ import states.InitState;
 
 	public var comboOffset:Array<Int> = [0, 0, 0, 0, 0, 0];
 	public var loadingScreen:Bool = true;
+	// Round 3: crazy chart loader + telemetry
+	public var crazyLoading:Bool = true;
+	public var showChartStats:Bool = true;
+	public var chartTargetNps:Float = 1000.0;
 	public var language:String = 'en-US';
 	public var neverShowUpdate:Bool = false;
 

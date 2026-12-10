@@ -5,6 +5,9 @@ import haxe.Timer;
 import backend.WeekData;
 import backend.Highscore;
 import backend.Song;
+import backend.ChartStats;
+import backend.Difficulty;
+import mikolka.funkin.custom.NativeFileSystem;
 
 import openfl.text.TextField;
 import openfl.text.TextFieldType;
@@ -386,6 +389,7 @@ class FreeplayState extends MusicBeatState
 	var spamTime = 0.0;
 	var stampTime = Timer.stamp();
 	var delayTime = Timer.stamp();
+	var listStart:Float = 0;
 	
 	override function update(elapsed:Float)
 	{
@@ -409,8 +413,12 @@ class FreeplayState extends MusicBeatState
 				}
 
 				Eseq.p('Loading Songs - $curr / $total - $prog %');
-				
-				loadingText.text = 'Loading Songs...\n$curr / $total - $prog %';
+
+				if (loading == 1) listStart = Timer.stamp();
+				var listElapsed:Float = Timer.stamp() - listStart;
+				var perSec:String = listElapsed > 0.05 ? CoolUtil.floatToStringPrecision(loading / listElapsed, 1) : '0';
+
+				loadingText.text = 'D-SLICE SONG LOADER\nLoading Songs... $curr / $total - $prog %\n$perSec songs/s';
 				loadingText.screenCenter();
 
 				stampTime = Timer.stamp();
@@ -691,15 +699,26 @@ class FreeplayState extends MusicBeatState
 				return;
 			}
 
-			LoadingState.prepareToSong();
-			LoadingState.loadAndSwitchState(new PlayState());
-			#if !SHOW_LOADING_SCREEN FlxG.sound.music.stop(); #end
-			stopMusicPlay = true;
+			ChartStats.songName = songs[curSelected].name;
+			ChartStats.difficulty = lastDifficultyName;
 
-			destroyFreeplayVocals();
-			#if (MODS_ALLOWED && DISCORD_ALLOWED)
-			DiscordClient.loadModRPC();
-			#end
+			var proceed:Void->Void = function()
+			{
+				LoadingState.prepareToSong();
+				LoadingState.loadAndSwitchState(new PlayState());
+				#if !SHOW_LOADING_SCREEN FlxG.sound.music.stop(); #end
+				stopMusicPlay = true;
+
+				destroyFreeplayVocals();
+				#if (MODS_ALLOWED && DISCORD_ALLOWED)
+				DiscordClient.loadModRPC();
+				#end
+			};
+
+			if (ClientPrefs.data.showChartStats)
+				openSubState(new SongLoadMenuSubState(proceed, songs[curSelected].name, lastDifficultyName));
+			else
+				proceed();
 		}
 		else if(controls.RESET #if TOUCH_CONTROLS_ALLOWED || touchPad.buttonY.justPressed #end && !player.playingMusic && !typingSearch)
 		{
@@ -818,6 +837,8 @@ class FreeplayState extends MusicBeatState
 		Mods.currentModDirectory = songs[curSelected].folder;
 		PlayState.storyWeek = songs[curSelected].week;
 		Difficulty.loadFromWeek();
+		// Round 3: also pick up custom chart suffixes (qa, sx, ...) from the song data folder
+		scanDifficultyFiles(songs[curSelected].name);
 		
 		var savedDiff:String = songs[curSelected].lastDifficulty;
 		lastDiff = Difficulty.list.indexOf(lastDifficultyName);
@@ -836,6 +857,35 @@ class FreeplayState extends MusicBeatState
 
 	inline private function _updateSongLastDifficulty()
 		songs[curSelected].lastDifficulty = Difficulty.getString(curDifficulty, false);
+
+	// Round 3: discover <song>-<diff>.json files (any custom tier name) and merge them into Difficulty.list
+	function scanDifficultyFiles(songName:String):Void
+	{
+		try
+		{
+			var base:String = Paths.formatToSongPath(songName);
+			var dir:String = Paths.getPath('data/' + base);
+			if (!NativeFileSystem.exists(dir)) return;
+
+			var extras:Array<String> = [];
+			for (file in NativeFileSystem.readDirectory(dir))
+			{
+				var lower:String = file.toLowerCase();
+				if (!lower.endsWith('.json')) continue;
+
+				if (lower == base + '.json')
+					extras.push(Difficulty.getDefault());
+				else
+				{
+					var prefix:String = base + '-';
+					if (lower.startsWith(prefix))
+						extras.push(file.substr(prefix.length, file.length - 5 - prefix.length));
+				}
+			}
+			Difficulty.mergeList(extras);
+		}
+		catch(e:Dynamic) {}
+	}
 
 	private function positionHighscore()
 	{

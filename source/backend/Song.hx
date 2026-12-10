@@ -3,6 +3,7 @@ package backend;
 import haxe.ds.Vector;
 import haxe.Json;
 import backend.SongJson;
+import backend.ChartStats;
 import lime.utils.Assets;
 
 import objects.Note;
@@ -160,6 +161,7 @@ class Song
 
 	public static function parseJSON(rawData:String, ?nameForError:String = null, ?convertTo:String = 'psych_v1'):SwagSong
 	{
+		var parseStart:Float = CoolUtil.getNanoTime();
 		var isOldVer:Vector<Bool> = new Vector(2);
 		var songJson:SwagSong = cast SongJson.parse(rawData);
 
@@ -192,6 +194,16 @@ class Song
 					}
 			}
 		}
+
+		// Round 3: chart parse telemetry (notes / seconds / target check)
+		var parseSecs:Float = CoolUtil.getNanoTime() - parseStart;
+		ChartStats.songName = (songJson.song != null && songJson.song.length > 0) ? songJson.song : (nameForError ?? '');
+		ChartStats.recordParse(
+			ChartStats.countNotes(songJson),
+			(songJson.notes == null ? 0 : songJson.notes.length),
+			parseSecs
+		);
+
 		return songJson;
 	}
 }
