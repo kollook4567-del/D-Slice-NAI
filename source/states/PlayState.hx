@@ -23,6 +23,7 @@ import mikolka.stages.EventLoader;
 import backend.Highscore;
 import backend.WeekData;
 import backend.Song;
+import backend.ChartStats;
 import backend.Rating;
 import flixel.FlxBasic;
 import flixel.FlxObject;
@@ -1931,6 +1932,17 @@ class PlayState extends MusicBeatState
 	private function generateSong():Void
 	{
 		// FlxG.log.add(ChartParser.parse());
+		ChartStats.targetNps = ClientPrefs.data.chartTargetNps;
+
+		// Round 4 performance: freeze the GC during the hot note-build loop when
+		// the user opted in, so allocation spikes cannot trigger mid-build pauses.
+		if (ClientPrefs.data.disableGC)
+		{
+			MemoryUtil.enable();
+			MemoryUtil.collect(true);
+			MemoryUtil.disable();
+		}
+
 		songSpeed = PlayState.SONG.speed;
 		songSpeedType = ClientPrefs.getGameplaySetting('scrolltype');
 		switch (songSpeedType)
@@ -2029,7 +2041,8 @@ class PlayState extends MusicBeatState
 			var burst = null;
 
 			var chartNoteData:Int = 0;
-			var strumTimeVector:Vector<Float> = new Vector(8, 0.0);
+			// sized for every lane (player + opponent) so dense / multi-lane charts never drop into a fixed-cap array
+			var strumTimeVector:Vector<Float> = new Vector(Std.int(Math.max(8, totalColumns * 2)), 0.0);
 
 			var updateElapse:Float = 0.01;
 			var syncTime:Float = Timer.stamp();
@@ -2198,11 +2211,18 @@ class PlayState extends MusicBeatState
 			var takenTime = CoolUtil.getNanoTime() - loadTime;
 			var takenNoteTime = CoolUtil.getNanoTime() - loadNoteTime;
 
-			Eseq.pln('Loaded ${numberDelimit ? formatD(notes) : Std.string(notes)} notes!\n' + 
-					'Sustain notes amount: ${numberDelimit ? formatD(sustainTotalCnt) : Std.string(sustainTotalCnt)}\n' + 
-					'Taken time: ${numberDelimit ? formatD(takenTime, 6) : Std.string(takenTime)} sec\n' + 
-					'Average NPS in loading: ${numberDelimit ? formatD(notes / takenNoteTime, 3) : Std.string(notes / takenNoteTime)}'
+			// Round 3: feed chart build telemetry (note count / nps / target check)
+			ChartStats.difficulty = Difficulty.getString(PlayState.storyDifficulty, false);
+			ChartStats.recordBuild(notes, sustainTotalCnt, takenNoteTime);
+
+			#if debug // release builds skip the verbose string-formatting/console spam on the hot load path
+			Eseq.pln('Loaded ${numberDelimit ? formatD(notes) : Std.string(notes)} notes!\n' +
+					'Sustain notes amount: ${numberDelimit ? formatD(sustainTotalCnt) : Std.string(sustainTotalCnt)}\n' +
+					'Taken time: ${numberDelimit ? formatD(takenTime, 6) : Std.string(takenTime)} sec\n' +
+					'Average NPS in loading: ${numberDelimit ? formatD(notes / takenNoteTime, 3) : Std.string(notes / takenNoteTime)}\n' +
+				'Chart target: ${Std.string(Std.int(ChartStats.targetNps))} nps -> ${ChartStats.targetLabel()}'
 			);
+			#end
 
 			if (skipGhostNotes) {
 				if (ghostNotesCaught > 0) {
