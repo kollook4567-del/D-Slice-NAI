@@ -378,6 +378,9 @@ class PlayState extends MusicBeatState
 	var gcMain = ClientPrefs.data.gcMain;
 	#if desktop public static var video:FFMpeg = new FFMpeg(); #end
 
+	// D-Slice NAI: native no-ffmpeg song renderer (Android only; Windows/Linux keep the ffmpeg renderer above)
+	var nativeRender:Bool = mobile.render.NativeSongRenderer.active();
+
 	// Optimizations
 	var processFirst:Bool = ClientPrefs.data.processFirst;
 	var showNotes:Bool = ClientPrefs.data.showNotes;
@@ -509,7 +512,7 @@ class PlayState extends MusicBeatState
 		inPlayState = true;
 		// trace('Playback Rate: ' + playbackRate);
 
-		if (ffmpegMode) {
+		if (ffmpegMode || nativeRender) {
 			backupOffset = ClientPrefs.data.noteOffset;
 			ClientPrefs.data.noteOffset = 0;
 		}
@@ -556,7 +559,7 @@ class PlayState extends MusicBeatState
 		instakillOnMiss = ClientPrefs.getGameplaySetting('instakill');
 		instacrashOnMiss = ClientPrefs.getGameplaySetting('instacrash');
 		practiceMode = ClientPrefs.getGameplaySetting('practice');
-		cpuControlled = ClientPrefs.getGameplaySetting('botplay') || ffmpegMode || !showNotes;
+		cpuControlled = ClientPrefs.getGameplaySetting('botplay') || ffmpegMode || nativeRender || !showNotes;
 		opponentChart = ClientPrefs.getGameplaySetting('opponentplay');
 		bothSides = ClientPrefs.getGameplaySetting('bothsides');
 		oneK = ClientPrefs.getGameplaySetting('onekey');
@@ -1873,7 +1876,7 @@ class PlayState extends MusicBeatState
 		startingSong = false;
 
 		@:privateAccess
-		if (!ffmpegMode) {
+		if (!ffmpegMode || nativeRender) {
 			FlxG.sound.playMusic(inst._sound, ClientPrefs.data.bgmVolume, false);
 			#if FLX_PITCH FlxG.sound.music.pitch = playbackRate; #end
 			FlxG.sound.music.onComplete = finishSong.bind();
@@ -1903,6 +1906,12 @@ class PlayState extends MusicBeatState
 		}
 
 		stagesFunc(stage -> stage.startSong());
+
+		// D-Slice NAI: start the native no-ffmpeg MP4 renderer (Android) once the song begins
+		#if android
+		if (nativeRender)
+			mobile.render.NativeSongRenderer.start(SONG.song, ClientPrefs.data.renderBitrate, ClientPrefs.data.renderSpeed);
+		#end
 
 		// Song duration in a float, useful for the time left feature
 		songLength = FlxG.sound.music.length;
@@ -5982,6 +5991,16 @@ class PlayState extends MusicBeatState
 			ClientPrefs.data.noteOffset = backupOffset;
 
 			if (video.wentPreview != null) ClientPrefs.data.previewRender = false;
+		}
+		#end
+
+		// D-Slice NAI: stop the native renderer and log the saved MP4 path (Android)
+		#if android
+		if (nativeRender)
+		{
+			var nativeOut:String = mobile.render.NativeSongRenderer.stop();
+			if (nativeOut != "") FlxG.log.add("Native render saved: " + nativeOut);
+			ClientPrefs.data.noteOffset = backupOffset;
 		}
 		#end
 

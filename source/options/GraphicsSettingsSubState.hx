@@ -115,7 +115,7 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		// ===== D-Slice NAI: Rendering / Performance Graphics Options =====
 
 		var option:Option = new Option('Rendering Mode',
-			"If checked, enables the phone encoder rendering mode.\nWhen active, a \"Rendering mode\" label appears next to the FPS counter.",
+			"Android: one-tap render of the current song to MP4 with the original song audio; no ffmpeg required.\nWindows/Linux keep the ffmpeg renderer. While active, a \"Rendering mode\" label shows next to the FPS counter.",
 			'renderMode',
 			BOOL);
 		addOption(option);
