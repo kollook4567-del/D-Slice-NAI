@@ -106,10 +106,16 @@ class LoadingState extends MusicBeatState
 	override function create()
 	{
 		#if STRICT_LOADING_SCREEN
-        if(backend.ClientPrefs.data.strictLoadingScreen){	
+        if(backend.ClientPrefs.data.strictLoadingScreen || backend.ClientPrefs.data.moreOptimization){
 			Paths.clearStoredMemory();
 			Paths.clearUnusedMemory();
 			LoadingState.prepareToSong();
+		}
+		#else
+		// D-Slice NAI: More Optimization frees cached UI assets before loading a song on desktop too
+		if(backend.ClientPrefs.data.moreOptimization){
+			Paths.clearStoredMemory();
+			Paths.clearUnusedMemory();
 		}
 		#end
 
@@ -294,8 +300,16 @@ class LoadingState extends MusicBeatState
 
 		if (curPercent != intendedPercent)
 		{
-			if (Math.abs(curPercent - intendedPercent) < 0.001) curPercent = intendedPercent;
-			else curPercent = FlxMath.lerp(intendedPercent, curPercent, Math.exp(-elapsed * 15));
+			if (Math.abs(curPercent - intendedPercent) < 0.001)
+			{
+				curPercent = intendedPercent;
+			}
+			else
+			{
+				// D-Slice NAI: Fast Loading Screen (and More Optimization) snaps the progress bar to the target much quicker
+				var loadSmooth:Float = (backend.ClientPrefs.data.fastLoadingScreen || backend.ClientPrefs.data.moreOptimization) ? 60.0 : 15.0;
+				curPercent = FlxMath.lerp(intendedPercent, curPercent, Math.exp(-elapsed * loadSmooth));
+			}
 
 			bar.scale.x = barWidth * curPercent;
 			bar.updateHitbox();

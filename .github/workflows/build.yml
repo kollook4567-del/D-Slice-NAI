@@ -116,14 +116,6 @@ jobs:
       #     $ANDROID_HOME/build-tools/35.0.1/apksigner sign --ks hslice.keystore --ks-key-alias $SIGNING_ALIAS --ks-pass "env:SIGNING_KEY" --key-pass "env:SIGNING_KEY" '${{env.OUT_DIR}}H-Slice+JS-release.apk';
       #     rm '${{env.OUT_DIR}}H-Slice+JS-unsigned.apk';
 
-      - name: Make IPA
-        if: inputs.name == 'iOS'
-        run: |
-          cd export/release/ios/build/Release-iphoneos
-          mkdir Payload
-          mv *.app Payload
-          zip -r ${{ env.PROJECT_NAME }}.ipa Payload
-
       - name: Upload Artifact
         uses: actions/upload-artifact@main
         with:

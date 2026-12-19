@@ -68,6 +68,15 @@ import states.InitState;
 	public var vsync:Bool = false;
 	public var framerate:Int = 60;
 
+	// D-Slice NAI: Rendering / Performance Graphics additions
+	public var renderMode:Bool = false;             // Rendering Mode toggle (phone encoder)
+	public var renderBitrate:Int = 8;              // Renderer bitrate (5..15)
+	public var renderSpeed:String = "Default";      // Default / Fast / Fastest
+	public var fakeRamMB:Int = 1;                  // Fake RAM display value in MB (1 MB .. 512000 MB = 500 GB)
+	public var moreOptimization:Bool = false;      // Smoother gameplay, faster chart/note loading
+	public var fastLoadingScreen:Bool = false;     // Faster song loading screen
+	public var bgCharacterVisible:Bool = true;      // BG & Character toggle (off = hide stage BG and characters, keep notes + UI)
+
 	public var favSongIds:Array<String> = [];
 	public var lastFreeplayMod:String = '||bf';
 

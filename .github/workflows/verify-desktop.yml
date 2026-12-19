@@ -13,7 +13,7 @@ jobs:
     with:
       name: Linux
       os: ubuntu-22.04
-      buildArgs: linux
+      buildArgs: "linux -64"
       exportPath: linux
       artifactName: D-Slice-R3_linux
       artifactPath: export/release/linux/bin/*
@@ -25,7 +25,7 @@ jobs:
     with:
       name: Windows
       os: windows-2022
-      buildArgs: windows
+      buildArgs: "windows -64"
       exportPath: windows
       artifactName: D-Slice-R3_windows
       artifactPath: export/release/windows/bin/*

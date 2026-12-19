@@ -967,6 +967,9 @@ class PlayState extends MusicBeatState
 
 		callOnScripts('onCreatePost');
 
+		// D-Slice NAI: apply "BG & Character" Graphics toggle (hide stage BG + characters, keep notes & UI)
+		applyBgCharacterVisibility();
+
 		var splash:NoteSplash = new NoteSplash();
 		grpNoteSplashes.add(splash);
 		splash.alpha = 0.000001; // cant make it invisible or it won't allow precaching
@@ -2473,6 +2476,26 @@ class PlayState extends MusicBeatState
 
 	// Updating Discord Rich Presence.
 	public var autoUpdateRPC:Bool = true; // performance setting for custom RPC things
+
+	// D-Slice NAI: "BG & Character" Graphics option.
+	// When turned off, hides the stage background sprites, spotlights, fog and all character groups;
+	// notes and the UI stay visible. Safe to call while in-game from the options menu.
+	public function applyBgCharacterVisibility()
+	{
+		var show:Bool = ClientPrefs.data.bgCharacterVisible;
+		if (boyfriendGroup != null) boyfriendGroup.visible = show;
+		if (dadGroup != null) dadGroup.visible = show;
+		if (gfGroup != null) gfGroup.visible = show;
+
+		for (member in members)
+		{
+			if (member == null) continue;
+			if (Std.isOfType(member, BGSprite))
+				(cast member:BGSprite).visible = show;
+			else if (Std.isOfType(member, DadBattleFog))
+				(cast member:DadBattleFog).visible = show;
+		}
+	}
 
 	function resetRPC(?showTime:Bool = false)
 	{
