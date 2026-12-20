@@ -195,13 +195,13 @@ class FreeplayState extends MusicBeatState
 		
 		loadingTextBG = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
 		loadingTextBG.alpha = 0.6;
-		loadingTextBG.visible = true;
+		loadingTextBG.visible = false;
 		add(loadingTextBG);
 
 		loadingText = new FlxText(0, 0, FlxG.width, '');
 		loadingText.setFormat(Paths.font("vcr.ttf"), 60, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		loadingText.scrollFactor.set();
-		loadingText.visible = true;
+		loadingText.visible = false;
 		loadingText.antialiasing = ClientPrefs.data.antialiasing;
 		add(loadingText);
 
@@ -239,7 +239,21 @@ class FreeplayState extends MusicBeatState
 			FlxTransitionableState.skipNextTransOut = false;
 			fromResultState = false;
 		}
-		
+
+		// D-Slice NAI: build the song list immediately and skip the blocking "D-Slice Song Loader" screen.
+		loading = songs.length;
+		for (i in 0...songs.length)
+			loadSong(i);
+		WeekData.setDirectoryFromWeek();
+		createSearchUI();
+		scoreText.visible = scoreBG.visible = diffText.visible = bottomBG.visible = bottomText.visible = true;
+		if (ClientPrefs.data.disableGC && !MemoryUtil.isGcEnabled) {
+			MemoryUtil.enable();
+			MemoryUtil.collect(true);
+		}
+		changeSelection(0, false);
+		updateTexts(0.016);
+
 		#if TOUCH_CONTROLS_ALLOWED
 		addTouchPad('LEFT_FULL', 'A_B_X_Y_P');
 		#end
