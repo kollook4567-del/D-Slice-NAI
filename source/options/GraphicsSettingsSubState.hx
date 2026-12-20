@@ -140,7 +140,13 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		addOption(option);
 
 		option = new Option('Fake RAM Usage',
-			"Fake RAM value shown on the RAM status bar only.\nThe engine's REAL RAM usage does not increase with this value.\nLeft arrow = decrease, Right arrow = increase; hold Right to keep ramping up.\nMinimum 1 MB, maximum 500 GB; automatically switches MB to GB at 1024 MB.",
+			"If checked, use the Fake RAM value below on the RAM status bar.\nIf unchecked, the game shows its REAL current RAM usage.\nThe engine's actual memory usage never changes.",
+			'fakeRamEnabled',
+			BOOL);
+		addOption(option);
+
+		option = new Option('Fake RAM Value',
+			"Fake RAM number shown only when Fake RAM Usage is enabled.\nThe engine's REAL RAM usage does not increase with this value.\nLeft arrow = decrease, Right arrow = increase; hold Right to keep ramping up.\nMinimum 1 MB, maximum 500 GB; automatically switches MB to GB at 1024 MB.",
 			'fakeRamMB',
 			INT);
 		option.minValue = 1;

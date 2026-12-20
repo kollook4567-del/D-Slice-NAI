@@ -72,6 +72,7 @@ import states.InitState;
 	public var renderMode:Bool = false;             // Rendering Mode toggle (phone encoder)
 	public var renderBitrate:Int = 8;              // Renderer bitrate (5..15)
 	public var renderSpeed:String = "Default";      // Default / Fast / Fastest
+	public var fakeRamEnabled:Bool = false;         // On = use fakeRamMB; Off = show real RAM usage
 	public var fakeRamMB:Int = 1;                  // Fake RAM display value in MB (1 MB .. 512000 MB = 500 GB)
 	public var moreOptimization:Bool = false;      // Smoother gameplay, faster chart/note loading
 	public var fastLoadingScreen:Bool = false;     // Faster song loading screen

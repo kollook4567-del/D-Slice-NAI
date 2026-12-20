@@ -145,7 +145,8 @@ class FPSCounter extends TextField
 		if (ClientPrefs.data.showMemory) {
 			// Fake RAM usage: only the displayed "used" value changes; the engine's real memory is untouched.
 			var usedBytes:Dynamic = Memory.getCurrentUsage();
-			if (ClientPrefs.data.fakeRamMB > 0) usedBytes = ClientPrefs.data.fakeRamMB * 1048576;
+			if (ClientPrefs.data.fakeRamEnabled && ClientPrefs.data.fakeRamMB > 0)
+				usedBytes = ClientPrefs.data.fakeRamMB * 1048576;
 			fpsStr += 'RAM: ${CoolUtil.formatBytes(usedBytes, 1, true)} / ${CoolUtil.formatBytes(Gc.memInfo64(Gc.MEM_INFO_USAGE), 1, true)}';
 			if (ClientPrefs.data.showPeakMemory) fpsStr += ' / ${CoolUtil.formatBytes(Memory.getPeakUsage(), 1, true)}';
 			fpsStr += '\n';
