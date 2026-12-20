@@ -46,9 +46,7 @@ jobs:
           7z a \
             -t7z \
             -mx=9 \
-            -m0=ARM \
-            -m1=ARMTHUMB \
-            -m2=LZMA2:d=256m:fb=273 \
+            -m0=LZMA2:d=256m:fb=273 \
             -ms=on \
             -mmt=on \
             D-Slice-NAI_0.0.2_android-compressed.7z \
