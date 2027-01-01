@@ -1,7 +1,6 @@
 package states;
 
 import hrk.Eseq;
-import haxe.Timer;
 import backend.WeekData;
 import backend.Highscore;
 import backend.Song;
@@ -76,17 +75,12 @@ class FreeplayState extends MusicBeatState
 	var missingTextBG:FlxSprite;
 	var missingText:FlxText;
 
-	var loadingTextBG:FlxSprite;
-	var loadingText:FlxText;
-
 	var bottomString:String;
 	var bottomText:FlxText;
 	var bottomBG:FlxSprite;
 
 	var player:MusicPlayer;
 	var interpolate = CoolUtil.interpolate;
-
-	var loading:Int = 0;
 
 	override function create()
 	{
@@ -193,18 +187,6 @@ class FreeplayState extends MusicBeatState
 		missingText.antialiasing = ClientPrefs.data.antialiasing;
 		add(missingText);
 		
-		loadingTextBG = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
-		loadingTextBG.alpha = 0.6;
-		loadingTextBG.visible = false;
-		add(loadingTextBG);
-
-		loadingText = new FlxText(0, 0, FlxG.width, '');
-		loadingText.setFormat(Paths.font("vcr.ttf"), 60, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		loadingText.scrollFactor.set();
-		loadingText.visible = false;
-		loadingText.antialiasing = ClientPrefs.data.antialiasing;
-		add(loadingText);
-
 		if(curSelected >= songs.length) curSelected = 0;
 		bg.color = songs[curSelected].color;
 		intendedColor = bg.color;
@@ -241,7 +223,8 @@ class FreeplayState extends MusicBeatState
 		}
 
 		// D-Slice NAI: build the song list immediately and skip the blocking "D-Slice Song Loader" screen.
-		loading = songs.length;
+		// No chart/instrumental preload in the background: the list UI is built
+		// synchronously here, charts are only loaded on explicit select/preview.
 		for (i in 0...songs.length)
 			loadSong(i);
 		WeekData.setDirectoryFromWeek();
@@ -401,62 +384,18 @@ class FreeplayState extends MusicBeatState
 	var shiftMult = 1;
 
 	var spamTime = 0.0;
-	var stampTime = Timer.stamp();
-	var delayTime = Timer.stamp();
-	var listStart:Float = 0;
-	
+
 	override function update(elapsed:Float)
 	{
 		var typingSearch:Bool = FlxG.stage.focus == songSearchText;
 
 		if (WeekData.weeksList.length < 1)
 			return;
-		
-		// Loading the chartlist
-		while (loading < songs.length) {
-			loadSong(loading++);
-			delayTime = Timer.stamp() - stampTime;
-			if (delayTime > 1 / Math.min(ClientPrefs.data.framerate, 30) || loading >= songs.length) {
-				var curr = "", total = "", prog = CoolUtil.floatToStringPrecision(loading * 100.0 / songs.length, 1);
 
-				if (ClientPrefs.data.numberFormat) {
-					curr = CoolUtil.formatMoney(loading);
-					total = CoolUtil.formatMoney(songs.length);
-				} else {
-					curr = Std.string(loading); total = Std.string(songs.length);
-				}
-
-				Eseq.p('Loading Songs - $curr / $total - $prog %');
-
-				if (loading == 1) listStart = Timer.stamp();
-				var listElapsed:Float = Timer.stamp() - listStart;
-				var perSec:String = listElapsed > 0.05 ? CoolUtil.floatToStringPrecision(loading / listElapsed, 1) : '0';
-
-				loadingText.text = 'D-SLICE SONG LOADER\nLoading Songs... $curr / $total - $prog %\n$perSec songs/s';
-				loadingText.screenCenter();
-
-				stampTime = Timer.stamp();
-
-				if (loading >= songs.length) {
-					Eseq.pln('\nLoading Done');
-					WeekData.setDirectoryFromWeek();
-					loadingText.visible = loadingTextBG.visible = false;
-					createSearchUI();
-					scoreText.visible = scoreBG.visible = diffText.visible = bottomBG.visible = bottomText.visible = true;
-
-					if (ClientPrefs.data.disableGC && !MemoryUtil.isGcEnabled) {
-						MemoryUtil.enable();
-						MemoryUtil.collect(true);
-					}
-
-					changeSelection();
-					updateTexts(delayTime);
-				}
-
-				super.update(delayTime);
-				return;
-			}
-		}
+		// D-Slice NAI: the blocking per-frame "D-Slice Song Loader" loop was
+		// removed entirely. The song list UI is built synchronously in create();
+		// chart JSON / inst / vocals are only touched by explicit preview (SPACE)
+		// or start (ACCEPT), so entering Freeplay reaches the menu immediately.
 
 		if (FlxG.sound.music.volume < 0.7 * ClientPrefs.data.bgmVolume)
 			FlxG.sound.music.volume += 0.5 * elapsed * ClientPrefs.data.bgmVolume;

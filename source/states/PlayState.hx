@@ -2031,12 +2031,19 @@ class PlayState extends MusicBeatState
 
 			var secCnt:Int = 0;
 			var cnt:Int = 0;
-			var notes:Int = 0;
+			// Telemetry totals are Float64: the real unspawnNotes array (cnt /
+			// totalNoteCnt) stays Int-backed by RAM, but reported note/NPS scale
+			// must not overflow a 32-bit counter on heavy spam charts.
+			var notes:Float = 0;
 
-			var sectionNoteCnt:Int = 0;
+			var sectionNoteCnt:Float = 0;
 			var shownProgress:Bool = false;
-			var sustainNoteCnt:Int = 0;
-			var sustainTotalCnt:Int = 0;
+			var sustainNoteCnt:Float = 0;
+			var sustainTotalCnt:Float = 0;
+
+			// Hoisted out of the per-note loop: these settings never change mid-build.
+			var onekeyOn:Bool = ClientPrefs.getGameplaySetting('onekey', false);
+			var onekeyTarget:String = ClientPrefs.getGameplaySetting('onekeytarget', 'Left');
 
 			var songNotes:Array<Dynamic> = [];
 			var strumTime:Float;
@@ -2112,9 +2119,9 @@ class PlayState extends MusicBeatState
 					{
 						noteColumn %= 4;
 					}
-					if (ClientPrefs.getGameplaySetting('onekey', false))
+					if (onekeyOn)
 					{
-						switch(ClientPrefs.getGameplaySetting('onekeytarget', 'Left'))
+						switch(onekeyTarget)
 						{
 							case 'Left':
 								noteColumn = 0;
@@ -2239,7 +2246,7 @@ class PlayState extends MusicBeatState
 			if (skipGhostNotes) {
 				if (ghostNotesCaught > 0) {
 					Eseq.pln('Overlapped Notes Cleared: $ghostNotesCaught');
-					unspawnNotes.resize(notes);
+					unspawnNotes.resize(Std.int(notes));
 				}
 				else {
 					Eseq.pln('WOW! There are no overlapped notes. Great charting!');

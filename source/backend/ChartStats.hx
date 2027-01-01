@@ -9,24 +9,26 @@ package backend;
  *
  * Supported envelope: from a tiny 1-note QA test chart up to SX-scale massive
  * charts - note containers are dynamic, nothing caps the note count.
+ *
+ * NOTE: counters are Float64 (Double) on purpose. Real instantiated Note
+ * objects are still bounded by available RAM, but the telemetry scale itself
+ * (build NPS / total notes reported by heavy procedural/spam charts) has no
+ * 32-bit integer ceiling, so values up to quintillion-scale are representable
+ * and formatted without overflow.
  */
 class ChartStats
 {
 	// ---- measured values -------------------------------------------------
 	public static var songName:String = '';
 	public static var difficulty:String = '';
-	public static var noteCount:Int = 0;
-	public static var sectionCount:Int = 0;
-	public static var sustainCount:Int = 0;
+	public static var noteCount:Float = 0;
+	public static var sectionCount:Float = 0;
+	public static var sustainCount:Float = 0;
 	public static var parseSeconds:Float = 0;
 	public static var buildSeconds:Float = 0;
 	public static var parseCacheHit:Bool = false;
 
 	// ---- envelope / target ----------------------------------------------
-	/** Smallest supported chart (QA smoke test chart). */
-	public static inline var MIN_NOTES:Int = 1;
-	/** Soft sanity ceiling for guards only; the loader itself never truncates notes. */
-	public static inline var HARD_CAP_NOTES:Int = 20000000;
 	/**
 	 * Throughput target (notes/sec) shown in the UI: 1,000,000 nps means a
 	 * million-note parse/build pipeline finishing inside ~1 second on capable
@@ -49,12 +51,12 @@ class ChartStats
 	}
 
 	/** Sums sectionNotes.length across every section of a Psych-style chart object. */
-	public static function countNotes(chart:Dynamic):Int
+	public static function countNotes(chart:Dynamic):Float
 	{
 		if (chart == null) return 0;
 		var sections:Array<Dynamic> = chart.notes;
 		if (sections == null) return 0;
-		var total:Int = 0;
+		var total:Float = 0;
 		for (sec in sections)
 		{
 			if (sec == null) continue;
@@ -64,7 +66,7 @@ class ChartStats
 		return total;
 	}
 
-	public static function recordParse(notes:Int, sections:Int, seconds:Float):Void
+	public static function recordParse(notes:Float, sections:Float, seconds:Float):Void
 	{
 		parseSeconds = Math.max(0, seconds);
 		sectionCount = sections;
@@ -73,7 +75,7 @@ class ChartStats
 		if (notes > 0) noteCount = notes;
 	}
 
-	public static function recordBuild(notes:Int, sustains:Int, seconds:Float):Void
+	public static function recordBuild(notes:Float, sustains:Float, seconds:Float):Void
 	{
 		buildSeconds = Math.max(0, seconds);
 		sustainCount = sustains;
@@ -103,7 +105,7 @@ class ChartStats
 		return targetMet() ? 'PASS' : 'BELOW TARGET';
 	}
 
-	static function fmtInt(value:Int):String
+	static function fmtInt(value:Float):String
 	{
 		return ClientPrefs.data.numberFormat ? CoolUtil.formatMoney(value) : Std.string(value);
 	}

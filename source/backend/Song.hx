@@ -244,14 +244,15 @@ class Song
 			}
 		}
 
-		// Round 3: chart parse telemetry (notes / seconds / target check)
+		// Round 3: chart parse telemetry (notes / seconds / target check).
+		// The full note-count traversal walks every section again, so it only
+		// runs when the chart-stats overlay is enabled; the section count and
+		// timing are cheap and always recorded.
 		var parseSecs:Float = CoolUtil.getNanoTime() - parseStart;
 		ChartStats.songName = (songJson.song != null && songJson.song.length > 0) ? songJson.song : (nameForError ?? '');
-		ChartStats.recordParse(
-			ChartStats.countNotes(songJson),
-			(songJson.notes == null ? 0 : songJson.notes.length),
-			parseSecs
-		);
+		var parsedSections:Float = (songJson.notes == null ? 0 : songJson.notes.length);
+		var parsedNotes:Float = ClientPrefs.data.showChartStats ? ChartStats.countNotes(songJson) : 0;
+		ChartStats.recordParse(parsedNotes, parsedSections, parseSecs);
 
 		return songJson;
 	}
