@@ -146,7 +146,7 @@ class StorageUtil
 				var oldDir:String = externalRoot + '/' + legacyName;
 				if (FileSystem.exists(oldDir))
 				{
-					FileSystem.move(oldDir, newDir);
+					FileSystem.rename(oldDir, newDir);
 					trace("Migrated legacy external folder " + legacyName + " -> .DSN");
 					break;
 				}
