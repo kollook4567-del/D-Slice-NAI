@@ -67,6 +67,8 @@ class StorageUtil
 		if(requiresUserPermissions) checkUserStoragePermissions();
 		else trace("We are on Lolipop?? No need to beg for permissions then");
 
+		migrateLegacyExternalFolder();
+
 		trace("Checking game directory...");
 		try
 		{
@@ -124,6 +126,37 @@ class StorageUtil
 		daPath = Path.addTrailingSlash(daPath.endsWith("\n") ? daPath.substr(0, daPath.length - 1) : daPath);
 		return daPath;
 	}
+
+	/**
+	 * One-time rename of the legacy external data folder (.D-Slice / .H-Slice)
+	 * to the new .DSN folder, so existing saves and mods keep working.
+	 */
+	public static function migrateLegacyExternalFolder():Void
+	{
+		try
+		{
+			if (ClientPrefs.data.storageType != "EXTERNAL") return;
+
+			var newDir:String = getStorageDirectory();
+			if (FileSystem.exists(newDir)) return;
+
+			var externalRoot:String = AndroidEnvironment.getExternalStorageDirectory();
+			for (legacyName in ['.D-Slice', '.H-Slice'])
+			{
+				var oldDir:String = externalRoot + '/' + legacyName;
+				if (FileSystem.exists(oldDir))
+				{
+					FileSystem.move(oldDir, newDir);
+					trace("Migrated legacy external folder " + legacyName + " -> .DSN");
+					break;
+				}
+			}
+		}
+		catch (e:Exception)
+		{
+			trace("Legacy external folder migration skipped: " + e.message);
+		}
+	}
 	#end
 	#end
 }
@@ -134,7 +167,7 @@ enum abstract StorageType(String) from String to String
 {
 	final forcedPath = '/storage/emulated/0/';
 	final packageNameLocal = 'com.hrek.hexex.hslice';
-	final fileLocal = 'H-Slice';
+	final folderLocal = 'DSN';
 
 	var INTERNAL = "INTERNAL";
 	var EXTERNAL = "EXTERNAL";
@@ -147,10 +180,10 @@ enum abstract StorageType(String) from String to String
 				case "INTERNAL": 
 					final INTERNAL = AndroidContext.getExternalFilesDir();
 					INTERNAL;
-				case "EXTERNAL": 
-					final EXTERNAL = AndroidEnvironment.getExternalStorageDirectory() + '/.' + lime.app.Application.current.meta.get('file');
+				case "EXTERNAL":
+					final EXTERNAL = AndroidEnvironment.getExternalStorageDirectory() + '/.' + folderLocal;
 					EXTERNAL;
-				default: StorageUtil.getExternalDirectory(str) + '.' + fileLocal;
+				default: StorageUtil.getExternalDirectory(str) + '.' + folderLocal;
 			}
 		}
 		catch(x:Exception){
@@ -163,13 +196,13 @@ enum abstract StorageType(String) from String to String
 	public static function fromStrForce(str:String):StorageType
 	{
 		final INTERNAL = forcedPath + 'Android/data/' + packageNameLocal + '/files';
-		final EXTERNAL = forcedPath + '.' + fileLocal;
+		final EXTERNAL = forcedPath + '.' + folderLocal;
 
 		return switch (str)
 		{
 			case "INTERNAL": INTERNAL;
 			case "EXTERNAL": EXTERNAL;
-			default: StorageUtil.getExternalDirectory(str) + '.' + fileLocal;
+			default: StorageUtil.getExternalDirectory(str) + '.' + folderLocal;
 		}
 	}
 }
